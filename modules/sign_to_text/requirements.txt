@@ -1,0 +1,11 @@
+torch
+transformers
+sentencepiece
+datasets
+accelerate
+pandas
+evaluate
+sacrebleu
+rouge-score
+gTTS
+pytest
