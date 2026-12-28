@@ -1,0 +1,12 @@
+.venv/
+.venv311/
+datasets/
+outputs/
+*.jpg
+*.png
+*.mp4
+*.mov
+*.zip
+*.npz
+__pycache__/
+tmp*/
