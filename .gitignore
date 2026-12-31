@@ -10,3 +10,4 @@ outputs/
 *.npz
 __pycache__/
 tmp*/
+downloads/

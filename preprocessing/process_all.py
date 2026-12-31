@@ -9,6 +9,30 @@ import requests
 from extract import extract
 from normalize import normalize
 
+import time
+
+def download(url, path, size):
+    path.parent.mkdir(exist_ok=True)
+    for attempt in range(1, 31):
+        have = path.stat().st_size if path.exists() else 0
+        if have >= size:
+            return
+        try:
+            headers = {"Range": f"bytes={have}-"}    # continue where we stopped
+            with requests.get(url, headers=headers, stream=True, timeout=60) as r:
+                r.raise_for_status()
+                mode = "ab" if r.status_code == 206 else "wb"
+                with open(path, mode) as out:
+                    for chunk in r.iter_content(1024 * 1024):
+                        out.write(chunk)
+                        have = out.tell()
+                        print(f"\r  downloading {have / size:.0%}", end="")
+            print()
+        except Exception as error:
+            print(f"\n  connection problem, retrying ({attempt}/30):", error)
+            time.sleep(30)
+    raise RuntimeError("Download did not finish")
+
 OUT = Path("outputs/INCLUDE_full")
 OUT.mkdir(parents=True, exist_ok=True)
 meta = pd.read_csv("datasets/INCLUDE/metadata/combined_metadata_clean.csv")
@@ -33,8 +57,8 @@ for n, f in enumerate(archives, 1):
         continue
     try:
         with tempfile.TemporaryDirectory(dir=".") as tmp:   # deleted afterwards
-            zip_path = Path(tmp) / f["key"]
-            urlretrieve(f["links"]["self"], zip_path)
+            zip_path = Path("downloads") / f["key"]
+            download(f["links"]["self"], zip_path, f["size"])
             failed = 0
             with ZipFile(zip_path) as z:
                 for member in z.namelist():
@@ -54,6 +78,7 @@ for n, f in enumerate(archives, 1):
                         print("  FAILED", video_path, repr(error))
             if failed == 0:
                 finished.touch()
+                zip_path.unlink()
     except Exception as error:
         print("  ZIP FAILED:", repr(error))
 
